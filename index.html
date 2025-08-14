@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The 10% Rule</title>
+    <title>The 10% Rule Energy Pyramid</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,7 +71,7 @@
                 animation-timing-function: cubic-bezier(0,0,0.2,1);
             }
         }
-        .quiz-overlay {
+        .overlay {
             position: fixed;
             top: 0;
             left: 0;
@@ -83,7 +83,7 @@
             align-items: center;
             z-index: 1000;
         }
-        .quiz-modal {
+        .modal {
             background-color: white;
             padding: 2rem;
             border-radius: 1rem;
@@ -171,34 +171,59 @@
             </div>
 
             <!-- Producers Level with Button and Message Box -->
-            <div class="flex items-center space-x-4">
+            <div id="producersAndButtonContainer" class="flex items-center space-x-4">
                 <div id="producerLevel" class="pyramid-level producers w-96 h-32 rounded-lg p-4 flex flex-col justify-center items-center text-center">
                     <div class="mb-2 text-3xl animate-bounce-slow">🌻</div>
                     <h2 class="text-lg font-bold text-green-800">Producers (Flowers)</h2>
-                    <p id="producerEnergy" class="text-xl font-extrabold text-green-900 mt-1">1,000,000 units</p>
+                    <p id="producerEnergy" class="text-xl font-extrabold text-green-900 mt-1">???</p>
                 </div>
-                <div class="flex-shrink-0 flex items-center space-x-2">
-                    <div id="producerMessageBox" class="message-box hidden"></div>
-                    <button id="transferToProducerBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40">
-                        Let's Begin!
-                    </button>
-                </div>
+                <!-- This message box will be dynamically shown/hidden -->
+                <div id="producerMessageBox" class="message-box hidden"></div>
+                <button id="generateProducerBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40" disabled>
+                    Generate Producers
+                </button>
             </div>
         </div>
         
         <!-- Main Action Buttons at bottom -->
         <div class="mt-8 flex flex-col items-center space-y-4">
-            <div class="flex justify-center space-x-4">
-                <button id="resetBtn" class="px-6 py-3 rounded-full text-white font-bold btn-red w-40" disabled>
-                    Reset
+            <!-- Initial message box and start button -->
+            <div id="initialMessageContainer" class="flex flex-col items-center space-y-4">
+                <div id="initialMessageBox" class="message-box w-96 text-center">
+                    The producers (flowers) are ready! Click 'Start Simulation' to begin.
+                </div>
+                <button id="startBtn" class="px-8 py-4 rounded-full text-white font-bold text-lg btn-green w-64">
+                    Start Simulation
+                </button>
+            </div>
+            
+            <button id="resetBtn" class="px-6 py-3 rounded-full text-white font-bold btn-red w-40 hidden">
+                Reset
+            </button>
+        </div>
+    </div>
+
+    <!-- Intro Overlay -->
+    <div id="introOverlay" class="overlay">
+        <div class="modal">
+            <h2 class="text-3xl font-extrabold text-center mb-4 text-green-700">The 10% Rule Explained</h2>
+            <p class="text-gray-700 text-lg mb-6">
+                The **10% Rule** is a fundamental concept in ecology. It states that only about **10% of the energy** from one trophic level is passed on to the next. The remaining 90% is lost as heat or used for metabolic processes by the organism itself.
+            </p>
+            <p class="text-gray-700 text-lg mb-6">
+                In this simulation, we'll start with a large amount of solar energy captured by producers and see how little energy makes it to the top of the food chain.
+            </p>
+            <div class="text-center">
+                <button id="introStartBtn" class="px-8 py-4 rounded-full text-white font-bold text-lg btn-green w-64">
+                    Let's Begin!
                 </button>
             </div>
         </div>
     </div>
-
+    
     <!-- Quiz Overlay -->
-    <div id="quizOverlay" class="quiz-overlay hidden">
-        <div class="quiz-modal">
+    <div id="quizOverlay" class="overlay hidden">
+        <div class="modal">
             <h2 class="text-3xl font-extrabold text-center mb-6">Energy Transfer Quiz!</h2>
             <div id="quizContent">
                 <div id="quizContainer">
@@ -213,7 +238,7 @@
 
     <script>
         // Global variables for energy levels
-        const initialEnergy = 1000000;
+        const baseEnergy = 1000000;
         let producerEnergy = 0;
         let primaryEnergy = 0;
         let secondaryEnergy = 0;
@@ -225,6 +250,12 @@
         let score = 0;
 
         // Get all the DOM elements
+        const introOverlay = document.getElementById('introOverlay');
+        const introStartBtn = document.getElementById('introStartBtn');
+        const initialMessageContainer = document.getElementById('initialMessageContainer');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
         const producerEnergyDisplay = document.getElementById('producerEnergy');
         const primaryEnergyDisplay = document.getElementById('primaryEnergy');
         const secondaryEnergyDisplay = document.getElementById('secondaryEnergy');
@@ -234,17 +265,15 @@
         const primaryMessageBox = document.getElementById('primaryMessageBox');
         const secondaryMessageBox = document.getElementById('secondaryMessageBox');
         const tertiaryMessageBox = document.getElementById('tertiaryMessageBox');
-
-        const transferToProducerBtn = document.getElementById('transferToProducerBtn');
+        
+        const generateProducerBtn = document.getElementById('generateProducerBtn');
         const transferToPrimaryBtn = document.getElementById('transferToPrimaryBtn');
         const transferToSecondaryBtn = document.getElementById('transferToSecondaryBtn');
         const transferToTertiaryBtn = document.getElementById('transferToTertiaryBtn');
-        const resetBtn = document.getElementById('resetBtn');
 
         const quizOverlay = document.getElementById('quizOverlay');
         const quizContent = document.getElementById('quizContent');
         
-        // Let's declare these at a higher scope so they can be re-fetched
         let quizContainer;
         let quizFeedback;
 
@@ -262,7 +291,6 @@
 
         /**
          * Generates a set of random quiz questions.
-         * All incorrect answers are variations of the correct answer by moving the decimal place.
          */
         function generateQuizQuestions() {
             quizQuestions = [];
@@ -319,6 +347,7 @@
         function displayQuestion() {
             const questionData = quizQuestions[currentQuizQuestionIndex];
             quizContainer.innerHTML = `
+                <p class="text-sm font-semibold text-gray-500 text-center mb-2">Question ${currentQuizQuestionIndex + 1} of ${quizQuestions.length}</p>
                 <p class="text-xl font-semibold mb-4 text-center">${questionData.question}</p>
                 <div id="optionsContainer" class="flex flex-col space-y-2">
                     ${questionData.options.map(option => `
@@ -330,7 +359,6 @@
             `;
             quizFeedback.innerText = '';
             
-            // Add event listeners to the new buttons
             const optionButtons = quizContainer.querySelectorAll('.answer-btn');
             optionButtons.forEach(button => {
                 button.addEventListener('click', handleAnswerClick);
@@ -345,7 +373,6 @@
             const selectedValue = parseFloat(event.target.dataset.value);
             const questionData = quizQuestions[currentQuizQuestionIndex];
             
-            // Disable all buttons to prevent multiple clicks
             const optionButtons = quizContainer.querySelectorAll('.answer-btn');
             optionButtons.forEach(button => button.disabled = true);
             
@@ -361,14 +388,12 @@
                 quizFeedback.classList.remove('text-green-600');
                 quizFeedback.classList.add('text-red-600');
                 
-                // Find and highlight the correct answer
                 const correctAnswerButton = quizContainer.querySelector(`.answer-btn[data-value="${questionData.correctAnswer}"]`);
                 if (correctAnswerButton) {
                     correctAnswerButton.classList.add('correct');
                 }
             }
             
-            // Automatically advance to the next question after a delay
             setTimeout(nextQuestion, 2000);
         }
 
@@ -388,7 +413,7 @@
          * Shows the final score and feedback.
          */
         function showFinalScore() {
-            quizContent.innerHTML = ''; // Clear the entire content for a fresh start
+            quizContent.innerHTML = '';
 
             const finalScoreHTML = `
                 <p class="text-2xl font-bold text-center">You scored ${score} out of ${quizQuestions.length}!</p>
@@ -410,7 +435,6 @@
                 masterResetBtn.addEventListener('click', () => {
                     resetApp();
                     closeQuiz();
-                    showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
                 });
                 quizContent.appendChild(masterResetBtn);
 
@@ -427,7 +451,6 @@
                 tryAgainButton.addEventListener('click', () => {
                     resetApp();
                     closeQuiz();
-                    showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
                 });
                 
                 const noThanksButton = document.createElement('button');
@@ -450,7 +473,6 @@
          * Shows the quiz overlay and starts the quiz.
          */
         function showQuiz() {
-            // Rebuild the quiz content for a fresh start
             quizContent.innerHTML = `
                 <div id="quizContainer"></div>
                 <div class="mt-6 text-center">
@@ -458,7 +480,6 @@
                 </div>
             `;
             
-            // Re-fetch the elements now that the HTML is regenerated
             quizContainer = document.getElementById('quizContainer');
             quizFeedback = document.getElementById('quizFeedback');
 
@@ -491,46 +512,68 @@
             box.innerText = message;
             box.classList.remove('hidden');
         }
-
+        
         /**
-         * Resets the application to its initial state.
+         * Resets the application to its initial state, ready for the user to start.
          */
         function resetApp() {
-            producerEnergy = initialEnergy;
+            producerEnergy = 0;
             primaryEnergy = 0;
             secondaryEnergy = 0;
             tertiaryEnergy = 0;
             score = 0;
-
-            producerEnergyDisplay.innerText = `${initialEnergy.toLocaleString()} units`;
+            
+            producerEnergyDisplay.innerText = `???`;
             primaryEnergyDisplay.innerText = `???`;
             secondaryEnergyDisplay.innerText = `???`;
             tertiaryEnergyDisplay.innerText = `???`;
 
+            // Hide all message boxes
             producerMessageBox.classList.add('hidden');
             primaryMessageBox.classList.add('hidden');
             secondaryMessageBox.classList.add('hidden');
             tertiaryMessageBox.classList.add('hidden');
 
-            transferToProducerBtn.disabled = false;
+            // Disable and hide all action buttons
+            generateProducerBtn.disabled = true;
+            generateProducerBtn.classList.add('hidden');
             transferToPrimaryBtn.disabled = true;
+            transferToPrimaryBtn.classList.add('hidden');
             transferToSecondaryBtn.disabled = true;
+            transferToSecondaryBtn.classList.add('hidden');
             transferToTertiaryBtn.disabled = true;
-            resetBtn.disabled = true;
+            transferToTertiaryBtn.classList.add('hidden');
+
+            // Show the initial "Start Simulation" button and message
+            initialMessageContainer.classList.remove('hidden');
+            resetBtn.classList.add('hidden');
         }
 
-        // Initial setup on window load
-        window.onload = () => {
+        // Event listener for the "Let's Begin" button in the intro modal
+        introStartBtn.addEventListener('click', () => {
+            introOverlay.classList.add('hidden');
             resetApp();
-            showMessage(producerMessageBox, `The flowers have captured a total of ${initialEnergy.toLocaleString()} units of solar energy! Click 'Let's Begin!' to start the energy transfer.`);
-        };
-        
-        // Event listener for the "Let's Begin!" button
-        transferToProducerBtn.addEventListener('click', () => {
-            transferToProducerBtn.disabled = true;
+        });
+
+        // Event listener for the "Start Simulation" button
+        startBtn.addEventListener('click', () => {
+            initialMessageContainer.classList.add('hidden');
+            resetBtn.classList.remove('hidden');
+
+            // Show and enable the producer button and its message box
+            generateProducerBtn.disabled = false;
+            generateProducerBtn.classList.remove('hidden');
+            showMessage(producerMessageBox, `The producers (flowers) are ready! Click 'Generate Producers' to give them energy.`);
+        });
+
+        // Event listener for the "Generate Producers" button
+        generateProducerBtn.addEventListener('click', () => {
+            producerEnergy = baseEnergy;
+            producerEnergyDisplay.innerText = `${producerEnergy.toLocaleString()} units`;
+            generateProducerBtn.disabled = true;
             transferToPrimaryBtn.disabled = false;
-            resetBtn.disabled = false;
-            showMessage(producerMessageBox, `The flowers have captured a total of ${initialEnergy.toLocaleString()} units of solar energy! Now let's see what happens when the rabbit eats them.`);
+            transferToPrimaryBtn.classList.remove('hidden');
+            showMessage(producerMessageBox, `The flowers have captured a total of ${producerEnergy.toLocaleString()} units of solar energy! Now let's see what happens when the rabbit eats them.`);
         });
 
         // Event listener for the "Feed the Rabbit!" button
@@ -539,6 +582,7 @@
             primaryEnergyDisplay.innerText = `${primaryEnergy.toLocaleString()} units`;
             transferToPrimaryBtn.disabled = true;
             transferToSecondaryBtn.disabled = false;
+            transferToSecondaryBtn.classList.remove('hidden');
             showMessage(primaryMessageBox, `Whoa! The rabbit only gets 10% of the energy: ${producerEnergy.toLocaleString()} * 0.10 = ${primaryEnergy.toLocaleString()} units!`);
         });
 
@@ -548,6 +592,7 @@
             secondaryEnergyDisplay.innerText = `${secondaryEnergy.toLocaleString()} units`;
             transferToSecondaryBtn.disabled = true;
             transferToTertiaryBtn.disabled = false;
+            transferToTertiaryBtn.classList.remove('hidden');
             showMessage(secondaryMessageBox, `The snake gets 10% of the rabbit's energy: ${primaryEnergy.toLocaleString()} * 0.10 = ${secondaryEnergy.toLocaleString()} units.`);
         });
 
@@ -565,8 +610,13 @@
         resetBtn.addEventListener('click', () => {
             resetApp();
             closeQuiz();
-            showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
         });
+        
+        // Initial setup on window load
+        window.onload = () => {
+            // Show the intro modal first
+            introOverlay.classList.remove('hidden');
+        };
     </script>
 </body>
 </html>
