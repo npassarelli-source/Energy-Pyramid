@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The 10% Rule</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+        }
+        .text-shadow {
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        .pyramid-level {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .pyramid-level.producers { background-color: #dcfce7; }
+        .pyramid-level.primary { background-color: #fef9e3; }
+        .pyramid-level.secondary { background-color: #fef2f2; }
+        .pyramid-level.tertiary { background-color: #fee2f2; }
+        .btn-green {
+            background: linear-gradient(to right, #4ade80, #16a34a);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-green:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-green:disabled {
+            background: #a1a1a1;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-red {
+            background: linear-gradient(to right, #f87171, #ef4444);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-red:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .message-box {
+            background-color: #f3f4f6;
+            border: 1px solid #d1d5db;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            font-size: 0.875rem;
+            color: #4b5563;
+            width: 200px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .animate-bounce-slow {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(-5%);
+                animation-timing-function: cubic-bezier(0.8,0,1,1);
+            }
+            50% {
+                transform: translateY(0);
+                animation-timing-function: cubic-bezier(0,0,0.2,1);
+            }
+        }
+        .quiz-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .quiz-modal {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 90%;
+        }
+        .answer-btn {
+            background-color: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            color: #4b5563;
+            transition: background-color 0.2s;
+        }
+        .answer-btn:hover:not(:disabled) {
+            background-color: #e5e7eb;
+        }
+        .answer-btn.correct {
+            background-color: #86efac;
+            color: #16a34a;
+            border-color: #16a34a;
+        }
+        .answer-btn.incorrect {
+            background-color: #fca5a5;
+            color: #dc2626;
+            border-color: #dc2626;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="container mx-auto p-8 bg-white rounded-3xl card-shadow max-w-4xl">
+        <!-- Title and Introduction -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-green-700 mb-2 text-shadow">The Energy Pyramid Challenge!</h1>
+            <p class="text-gray-600 text-lg md:text-xl">
+                Let's visualize the 10% rule with an energy pyramid. We'll start with the sun's energy at the bottom and see what's left for the top of the food chain!
+            </p>
+        </div>
+
+        <!-- Main Pyramid Container -->
+        <div class="flex flex-col items-center space-y-4">
+            
+            <!-- Tertiary Consumer Level with Button and Message Box -->
+            <div class="flex items-center space-x-4">
+                <div id="tertiaryLevel" class="pyramid-level tertiary w-48 h-32 rounded-lg p-4 flex flex-col justify-center items-center text-center">
+                    <div class="mb-2 text-3xl">🦅</div>
+                    <h2 class="text-lg font-bold text-red-800">Tertiary Consumer (Eagle)</h2>
+                    <p id="tertiaryEnergy" class="text-xl font-extrabold text-red-900 mt-1">???</p>
+                </div>
+                <div class="flex-shrink-0 flex items-center space-x-2">
+                    <div id="tertiaryMessageBox" class="message-box hidden"></div>
+                    <button id="transferToTertiaryBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40" disabled>
+                        Feed the Eagle!
+                    </button>
+                </div>
+            </div>
+
+            <!-- Secondary Consumer Level with Button and Message Box -->
+            <div class="flex items-center space-x-4">
+                <div id="secondaryLevel" class="pyramid-level secondary w-64 h-32 rounded-lg p-4 flex flex-col justify-center items-center text-center">
+                    <div class="mb-2 text-3xl">🐍</div>
+                    <h2 class="text-lg font-bold text-orange-800">Secondary Consumer (Snake)</h2>
+                    <p id="secondaryEnergy" class="text-xl font-extrabold text-orange-900 mt-1">???</p>
+                </div>
+                <div class="flex-shrink-0 flex items-center space-x-2">
+                    <div id="secondaryMessageBox" class="message-box hidden"></div>
+                    <button id="transferToSecondaryBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40" disabled>
+                        Feed the Snake!
+                    </button>
+                </div>
+            </div>
+
+            <!-- Primary Consumer Level with Button and Message Box -->
+            <div class="flex items-center space-x-4">
+                <div id="primaryLevel" class="pyramid-level primary w-80 h-32 rounded-lg p-4 flex flex-col justify-center items-center text-center">
+                    <div class="mb-2 text-3xl">🐇</div>
+                    <h2 class="text-lg font-bold text-yellow-800">Primary Consumer (Rabbit)</h2>
+                    <p id="primaryEnergy" class="text-xl font-extrabold text-yellow-900 mt-1">???</p>
+                </div>
+                <div class="flex-shrink-0 flex items-center space-x-2">
+                    <div id="primaryMessageBox" class="message-box hidden"></div>
+                    <button id="transferToPrimaryBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40" disabled>
+                        Feed the Rabbit!
+                    </button>
+                </div>
+            </div>
+
+            <!-- Producers Level with Button and Message Box -->
+            <div class="flex items-center space-x-4">
+                <div id="producerLevel" class="pyramid-level producers w-96 h-32 rounded-lg p-4 flex flex-col justify-center items-center text-center">
+                    <div class="mb-2 text-3xl animate-bounce-slow">🌻</div>
+                    <h2 class="text-lg font-bold text-green-800">Producers (Flowers)</h2>
+                    <p id="producerEnergy" class="text-xl font-extrabold text-green-900 mt-1">1,000,000 units</p>
+                </div>
+                <div class="flex-shrink-0 flex items-center space-x-2">
+                    <div id="producerMessageBox" class="message-box hidden"></div>
+                    <button id="transferToProducerBtn" class="px-6 py-3 rounded-full text-white font-bold btn-green w-40">
+                        Let's Begin!
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Action Buttons at bottom -->
+        <div class="mt-8 flex flex-col items-center space-y-4">
+            <div class="flex justify-center space-x-4">
+                <button id="resetBtn" class="px-6 py-3 rounded-full text-white font-bold btn-red w-40" disabled>
+                    Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quiz Overlay -->
+    <div id="quizOverlay" class="quiz-overlay hidden">
+        <div class="quiz-modal">
+            <h2 class="text-3xl font-extrabold text-center mb-6">Energy Transfer Quiz!</h2>
+            <div id="quizContent">
+                <div id="quizContainer">
+                    <!-- Question and buttons will be dynamically added here -->
+                </div>
+                <div class="mt-6 text-center">
+                    <p id="quizFeedback" class="text-lg font-bold min-h-[1.5rem]"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables for energy levels
+        const initialEnergy = 1000000;
+        let producerEnergy = 0;
+        let primaryEnergy = 0;
+        let secondaryEnergy = 0;
+        let tertiaryEnergy = 0;
+        
+        // Quiz variables
+        let currentQuizQuestionIndex = 0;
+        let quizQuestions = [];
+        let score = 0;
+
+        // Get all the DOM elements
+        const producerEnergyDisplay = document.getElementById('producerEnergy');
+        const primaryEnergyDisplay = document.getElementById('primaryEnergy');
+        const secondaryEnergyDisplay = document.getElementById('secondaryEnergy');
+        const tertiaryEnergyDisplay = document.getElementById('tertiaryEnergy');
+
+        const producerMessageBox = document.getElementById('producerMessageBox');
+        const primaryMessageBox = document.getElementById('primaryMessageBox');
+        const secondaryMessageBox = document.getElementById('secondaryMessageBox');
+        const tertiaryMessageBox = document.getElementById('tertiaryMessageBox');
+
+        const transferToProducerBtn = document.getElementById('transferToProducerBtn');
+        const transferToPrimaryBtn = document.getElementById('transferToPrimaryBtn');
+        const transferToSecondaryBtn = document.getElementById('transferToSecondaryBtn');
+        const transferToTertiaryBtn = document.getElementById('transferToTertiaryBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        const quizOverlay = document.getElementById('quizOverlay');
+        const quizContent = document.getElementById('quizContent');
+        
+        // Let's declare these at a higher scope so they can be re-fetched
+        let quizContainer;
+        let quizFeedback;
+
+        /**
+         * Shuffles an array in place.
+         * @param {Array} array The array to shuffle.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        /**
+         * Generates a set of random quiz questions.
+         * All incorrect answers are variations of the correct answer by moving the decimal place.
+         */
+        function generateQuizQuestions() {
+            quizQuestions = [];
+            score = 0;
+            
+            // Question 1: Producer to Primary (10% transfer)
+            const producers1 = (Math.floor(Math.random() * 900) + 100) * 1000;
+            const correct1 = producers1 * 0.10;
+            const options1 = [correct1, producers1, producers1 * 0.01, producers1 * 0.50];
+            shuffleArray(options1);
+            quizQuestions.push({
+                question: `A producer has **${producers1.toLocaleString()} units** of energy. How much energy is transferred to the primary consumer?`,
+                correctAnswer: correct1,
+                options: options1
+            });
+
+            // Question 2: Primary to Secondary (10% transfer)
+            const primary2 = (Math.floor(Math.random() * 80) + 10) * 1000;
+            const correct2 = primary2 * 0.10;
+            const options2 = [correct2, primary2, primary2 * 0.01, primary2 * 0.50];
+            shuffleArray(options2);
+            quizQuestions.push({
+                question: `A primary consumer has **${primary2.toLocaleString()} units** of energy. How much energy is transferred to the secondary consumer?`,
+                correctAnswer: correct2,
+                options: options2
+            });
+
+            // Question 3: Secondary to Tertiary (10% transfer)
+            const secondary3 = (Math.floor(Math.random() * 800) + 100);
+            const correct3 = secondary3 * 0.10;
+            const options3 = [correct3, secondary3, secondary3 * 0.01, secondary3 * 0.50];
+            shuffleArray(options3);
+            quizQuestions.push({
+                question: `A secondary consumer has **${secondary3.toLocaleString()} units** of energy. How much energy is transferred to the tertiary consumer?`,
+                correctAnswer: correct3,
+                options: options3
+            });
+
+            // Question 4: Producers to Secondary (1% transfer)
+            const producers4 = (Math.floor(Math.random() * 900) + 100) * 1000;
+            const correct4 = producers4 * 0.01;
+            const options4 = [correct4, producers4 * 0.10, producers4, producers4 * 0.001];
+            shuffleArray(options4);
+            quizQuestions.push({
+                question: `A producer has **${producers4.toLocaleString()} units** of energy. How much energy is transferred to the secondary consumer?`,
+                correctAnswer: correct4,
+                options: options4
+            });
+        }
+
+        /**
+         * Displays the current quiz question.
+         */
+        function displayQuestion() {
+            const questionData = quizQuestions[currentQuizQuestionIndex];
+            quizContainer.innerHTML = `
+                <p class="text-xl font-semibold mb-4 text-center">${questionData.question}</p>
+                <div id="optionsContainer" class="flex flex-col space-y-2">
+                    ${questionData.options.map(option => `
+                        <button class="answer-btn px-4 py-2 rounded-lg font-semibold w-full text-left" data-value="${option}">
+                            ${option.toLocaleString()} units
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            quizFeedback.innerText = '';
+            
+            // Add event listeners to the new buttons
+            const optionButtons = quizContainer.querySelectorAll('.answer-btn');
+            optionButtons.forEach(button => {
+                button.addEventListener('click', handleAnswerClick);
+            });
+        }
+
+        /**
+         * Handles the user's click on a quiz answer button.
+         * @param {Event} event The click event.
+         */
+        function handleAnswerClick(event) {
+            const selectedValue = parseFloat(event.target.dataset.value);
+            const questionData = quizQuestions[currentQuizQuestionIndex];
+            
+            // Disable all buttons to prevent multiple clicks
+            const optionButtons = quizContainer.querySelectorAll('.answer-btn');
+            optionButtons.forEach(button => button.disabled = true);
+            
+            if (selectedValue === questionData.correctAnswer) {
+                event.target.classList.add('correct');
+                quizFeedback.innerText = "Correct! Great job!";
+                quizFeedback.classList.remove('text-red-600');
+                quizFeedback.classList.add('text-green-600');
+                score++;
+            } else {
+                event.target.classList.add('incorrect');
+                quizFeedback.innerText = "Incorrect. Try again!";
+                quizFeedback.classList.remove('text-green-600');
+                quizFeedback.classList.add('text-red-600');
+                
+                // Find and highlight the correct answer
+                const correctAnswerButton = quizContainer.querySelector(`.answer-btn[data-value="${questionData.correctAnswer}"]`);
+                if (correctAnswerButton) {
+                    correctAnswerButton.classList.add('correct');
+                }
+            }
+            
+            // Automatically advance to the next question after a delay
+            setTimeout(nextQuestion, 2000);
+        }
+
+        /**
+         * Proceeds to the next question or shows the final score.
+         */
+        function nextQuestion() {
+            currentQuizQuestionIndex++;
+            if (currentQuizQuestionIndex < quizQuestions.length) {
+                displayQuestion();
+            } else {
+                showFinalScore();
+            }
+        }
+        
+        /**
+         * Shows the final score and feedback.
+         */
+        function showFinalScore() {
+            quizContent.innerHTML = ''; // Clear the entire content for a fresh start
+
+            const finalScoreHTML = `
+                <p class="text-2xl font-bold text-center">You scored ${score} out of ${quizQuestions.length}!</p>
+                <div class="mt-6 text-center">
+                    <p id="quizFeedback" class="text-lg font-bold min-h-[1.5rem]"></p>
+                </div>
+            `;
+            quizContent.innerHTML = finalScoreHTML;
+            
+            const finalQuizFeedback = quizContent.querySelector('#quizFeedback');
+
+            if (score >= 3) {
+                finalQuizFeedback.innerText = "Congratulations! You've mastered the 10% rule!";
+                finalQuizFeedback.classList.add('text-green-600');
+                
+                const masterResetBtn = document.createElement('button');
+                masterResetBtn.className = 'mt-4 px-6 py-3 rounded-full text-white font-bold btn-green w-full md:w-auto';
+                masterResetBtn.innerText = "Reset Simulation";
+                masterResetBtn.addEventListener('click', () => {
+                    resetApp();
+                    closeQuiz();
+                    showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
+                });
+                quizContent.appendChild(masterResetBtn);
+
+            } else {
+                finalQuizFeedback.innerText = "You can do it! Would you like to try again?";
+                finalQuizFeedback.classList.add('text-red-600');
+                
+                const buttonContainer = document.createElement('div');
+                buttonContainer.className = "flex flex-col md:flex-row justify-center items-center space-y-2 md:space-y-0 md:space-x-4 mt-4";
+                
+                const tryAgainButton = document.createElement('button');
+                tryAgainButton.className = 'px-6 py-3 rounded-full text-white font-bold btn-green w-full md:w-auto';
+                tryAgainButton.innerText = "Yes, I'll try again!";
+                tryAgainButton.addEventListener('click', () => {
+                    resetApp();
+                    closeQuiz();
+                    showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
+                });
+                
+                const noThanksButton = document.createElement('button');
+                noThanksButton.className = 'px-6 py-3 rounded-full text-white font-bold btn-red w-full md:w-auto';
+                noThanksButton.innerText = "No, thanks.";
+                noThanksButton.addEventListener('click', () => {
+                    finalQuizFeedback.innerText = "Come back and practice next time you're feeling up to it.";
+                    finalQuizFeedback.classList.remove('text-red-600');
+                    finalQuizFeedback.classList.add('text-gray-600');
+                    setTimeout(closeQuiz, 3000);
+                });
+
+                buttonContainer.appendChild(tryAgainButton);
+                buttonContainer.appendChild(noThanksButton);
+                quizContent.appendChild(buttonContainer);
+            }
+        }
+        
+        /**
+         * Shows the quiz overlay and starts the quiz.
+         */
+        function showQuiz() {
+            // Rebuild the quiz content for a fresh start
+            quizContent.innerHTML = `
+                <div id="quizContainer"></div>
+                <div class="mt-6 text-center">
+                    <p id="quizFeedback" class="text-lg font-bold min-h-[1.5rem]"></p>
+                </div>
+            `;
+            
+            // Re-fetch the elements now that the HTML is regenerated
+            quizContainer = document.getElementById('quizContainer');
+            quizFeedback = document.getElementById('quizFeedback');
+
+            generateQuizQuestions();
+            currentQuizQuestionIndex = 0;
+            displayQuestion();
+            quizOverlay.classList.remove('hidden');
+        }
+
+        /**
+         * Hides the quiz overlay.
+         */
+        function closeQuiz() {
+            quizOverlay.classList.add('hidden');
+        }
+
+        /**
+         * Shows a message in a specific message box and hides the others.
+         * @param {HTMLElement} box The message box element to show the message in.
+         * @param {string} message The message to display.
+         */
+        function showMessage(box, message) {
+            // Hide all message boxes
+            producerMessageBox.classList.add('hidden');
+            primaryMessageBox.classList.add('hidden');
+            secondaryMessageBox.classList.add('hidden');
+            tertiaryMessageBox.classList.add('hidden');
+            
+            // Show the specific message box
+            box.innerText = message;
+            box.classList.remove('hidden');
+        }
+
+        /**
+         * Resets the application to its initial state.
+         */
+        function resetApp() {
+            producerEnergy = initialEnergy;
+            primaryEnergy = 0;
+            secondaryEnergy = 0;
+            tertiaryEnergy = 0;
+            score = 0;
+
+            producerEnergyDisplay.innerText = `${initialEnergy.toLocaleString()} units`;
+            primaryEnergyDisplay.innerText = `???`;
+            secondaryEnergyDisplay.innerText = `???`;
+            tertiaryEnergyDisplay.innerText = `???`;
+
+            producerMessageBox.classList.add('hidden');
+            primaryMessageBox.classList.add('hidden');
+            secondaryMessageBox.classList.add('hidden');
+            tertiaryMessageBox.classList.add('hidden');
+
+            transferToProducerBtn.disabled = false;
+            transferToPrimaryBtn.disabled = true;
+            transferToSecondaryBtn.disabled = true;
+            transferToTertiaryBtn.disabled = true;
+            resetBtn.disabled = true;
+        }
+
+        // Initial setup on window load
+        window.onload = () => {
+            resetApp();
+            showMessage(producerMessageBox, `The flowers have captured a total of ${initialEnergy.toLocaleString()} units of solar energy! Click 'Let's Begin!' to start the energy transfer.`);
+        };
+        
+        // Event listener for the "Let's Begin!" button
+        transferToProducerBtn.addEventListener('click', () => {
+            transferToProducerBtn.disabled = true;
+            transferToPrimaryBtn.disabled = false;
+            resetBtn.disabled = false;
+            showMessage(producerMessageBox, `The flowers have captured a total of ${initialEnergy.toLocaleString()} units of solar energy! Now let's see what happens when the rabbit eats them.`);
+        });
+
+        // Event listener for the "Feed the Rabbit!" button
+        transferToPrimaryBtn.addEventListener('click', () => {
+            primaryEnergy = producerEnergy * 0.10;
+            primaryEnergyDisplay.innerText = `${primaryEnergy.toLocaleString()} units`;
+            transferToPrimaryBtn.disabled = true;
+            transferToSecondaryBtn.disabled = false;
+            showMessage(primaryMessageBox, `Whoa! The rabbit only gets 10% of the energy: ${producerEnergy.toLocaleString()} * 0.10 = ${primaryEnergy.toLocaleString()} units!`);
+        });
+
+        // Event listener for the "Feed the Snake!" button
+        transferToSecondaryBtn.addEventListener('click', () => {
+            secondaryEnergy = primaryEnergy * 0.10;
+            secondaryEnergyDisplay.innerText = `${secondaryEnergy.toLocaleString()} units`;
+            transferToSecondaryBtn.disabled = true;
+            transferToTertiaryBtn.disabled = false;
+            showMessage(secondaryMessageBox, `The snake gets 10% of the rabbit's energy: ${primaryEnergy.toLocaleString()} * 0.10 = ${secondaryEnergy.toLocaleString()} units.`);
+        });
+
+        // Event listener for the "Feed the Eagle!" button
+        transferToTertiaryBtn.addEventListener('click', () => {
+            tertiaryEnergy = secondaryEnergy * 0.10;
+            tertiaryEnergyDisplay.innerText = `${tertiaryEnergy.toLocaleString()} units`;
+            transferToTertiaryBtn.disabled = true;
+            showMessage(tertiaryMessageBox, `The eagle gets 10% of the snake's energy: ${secondaryEnergy.toLocaleString()} * 0.10 = ${tertiaryEnergy.toLocaleString()} units. It's a tough life at the top!`);
+
+            setTimeout(showQuiz, 4000);
+        });
+
+        // Event listener for the "Reset" button
+        resetBtn.addEventListener('click', () => {
+            resetApp();
+            closeQuiz();
+            showMessage(producerMessageBox, `The pyramid has been reset! The producers have ${initialEnergy.toLocaleString()} units of energy. Let's start the energy journey all over again.`);
+        });
+    </script>
+</body>
+</html>
